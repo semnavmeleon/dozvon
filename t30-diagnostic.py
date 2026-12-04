@@ -145,9 +145,9 @@ def diagnose(phone_ip, base, seconds, log):
 
     health, error = api("/api/health")
     log(f"App health: {error or ('OK' if health.get('status') == 'ok' else 'unexpected response')}")
-    profiles, error = api("/api/profiles")
-    if error:
-        log("Profiles API: " + error)
+    profiles, profiles_error = api("/api/profiles")
+    if profiles_error:
+        log("Profiles API: " + profiles_error)
 
     matches = []
     checked = 0
@@ -197,8 +197,13 @@ def diagnose(phone_ip, base, seconds, log):
         result = probe_phone(phone_ip, probe_port, secure=scheme == "https")
         log(f"Phone {scheme}:{probe_port}: {result}")
 
-    if len(matches) == 1:
+    if profiles_error:
+        log(f"Live check skipped: could not read profiles from {base} ({profiles_error}).")
+        log("Use the address of the running AutoDialer instance. localhost refers to this PC.")
+    elif len(matches) == 1:
         watch_events(api, matches[0][0], seconds, log)
+    elif failed:
+        log("Live check skipped: some phone settings could not be read.")
     else:
         log("Live check skipped: no unique phone profile found by IPv4.")
 
